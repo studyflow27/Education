@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow Affiliate Referral</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 100px auto;
+      padding: 20px;
+      text-align: center;
+    }
+    #message {
+      color: #555;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <h1>StudyFlow</h1>
+  <p id="message">Preparing your referral link. Please wait...</p>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL =
+      "https://vpkqhxzzqdlqaqvioxbd.supabase.co";
+
+    const SUPABASE_PUBLISHABLE_KEY =
+      "sb_publishable_Gmho7VHOy9KRURyWFZRrLg_lyV238vM";
+
+    const client = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    async function processAffiliateReferral() {
+      const message = document.getElementById("message");
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const referralCode = params.get("code");
+        const productId = params.get("product");
+
+        if (
+  !referralCode ||
+  !/^SF[0-9A-F]{16}$/i.test(referralCode) ||
+  !productId ||
+  !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)
+) {
+  throw new Error("This referral link is invalid or incomplete.");
+}
+       const controller = new AbortController();
+
+const timeoutId = setTimeout(() => {
+  controller.abort();
+}, 15000);
+
+let response;
+
+try {
+  response = await client.rpc(
+    "track_affiliate_click",
+    {
+      p_referral_code: referralCode,
+      p_product_id: productId
+    }
+  ).abortSignal(controller.signal);
+
+} finally {
+  clearTimeout(timeoutId);
+}
+
+const { data: destination, error } = response;
+
+if (error) throw error;
+
+      if (typeof destination !== "string" || !destination.trim()) {
+        throw new Error("The destination link is invalid.");
+      }
+
+      const destinationUrl = new URL(destination);
+
+     if (
+      destinationUrl.protocol !== "https:" ||
+      !destinationUrl.hostname ||
+      destinationUrl.username ||
+      destinationUrl.password
+    ) {
+      throw new Error("The destination link is not secure.");
+    }
+
+        message.textContent =
+          "Referral recorded successfully. Redirecting you now...";
+
+        window.location.replace(destinationUrl.href);
+
+     } catch (error) {
+  console.error("Affiliate referral error:", error);
+
+  message.textContent = error.name === "AbortError"
+    ? "The referral service is taking too long to respond. Please try again."
+    : "Sorry, this referral link is invalid or unavailable. " +
+      "Please contact StudyFlow support if you need assistance.";
+}
+    }
+
+    processAffiliateReferral();
+  </script>
+</body>
+</html>
